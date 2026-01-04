@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Us-Track: Relaxed Sanctuary</title>
+    <style>
+        :root {
+            /* Calm Nature Palette */
+            --primary: #6b8e23; /* Olive Sage */
+            --secondary: #a3b18a; /* Muted Leaf */
+            --bg: #f9fbf7; /* Fresh Cream */
+            --card: #ffffff;
+            --text: #344e41; /* Deep Forest */
+            --border: #e0e7da;
+            --danger: #bc8f8f; /* Dusty Rose */
+            --success: #6b8e23;
+            --nav-bg: #ffffff;
+            --shadow: 0 10px 30px rgba(52, 78, 65, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg: #1b2624; 
+            --card: #253330;
+            --text: #dce5df;
+            --border: #3d4f4a;
+            --nav-bg: #253330;
+            --shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        body { 
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+            background: var(--bg); color: var(--text); margin: 0; 
+            display: flex; justify-content: center; padding: 20px 20px 100px 20px;
+            transition: all 0.4s ease;
+            line-height: 1.6;
+        }
+
+        .container { width: 100%; max-width: 480px; }
+
+        .card { 
+            background: var(--card); 
+            padding: 30px; 
+            border-radius: 24px; 
+            box-shadow: var(--shadow); 
+            margin-bottom: 25px; 
+            position: relative;
+            border: 1px solid var(--border);
+        }
+
+        .hidden { display: none !important; }
+
+        input, select, button { 
+            width: 100%; 
+            padding: 15px; 
+            margin: 10px 0; 
+            border: 1.5px solid var(--border); 
+            border-radius: 16px; 
+            box-sizing: border-box; 
+            font-size: 1rem; 
+            background: var(--card); 
+            color: var(--text);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(107, 142, 35, 0.1); }
+
+        button { 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            font-weight: 600; 
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .secondary-btn { background: #adb5bd; }
+        .danger-btn { background: var(--danger); }
+        .success-btn { background: var(--success); }
+
+        /* Notifications */
+        #notification-container {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 9999; width: 85%; max-width: 380px; pointer-events: none;
+        }
+
+        .toast {
+            background: var(--card); padding: 18px 25px; border-radius: 20px;
+            margin-bottom: 12px; box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+            border-left: 6px solid var(--primary); font-weight: 500;
+            animation: slideDown 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards, 
+                       fadeOut 0.5s ease 3.5s forwards;
+        }
+        .toast-error { border-left-color: var(--danger); }
+
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateY(-10px); visibility: hidden; } }
+
+        /* Navigation */
+        .bottom-nav { 
+            position: fixed; bottom: 0; left: 0; right: 0; 
+            background: var(--nav-bg); display: flex; 
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.03); z-index: 100;
+        }
+
+        .nav-item { flex: 1; text-align: center; padding: 20px; cursor: pointer; color: #a4b4ab; font-size: 0.85rem; font-weight: 600; }
+        .nav-item.active { color: var(--primary); background: rgba(107, 142, 35, 0.05); }
+
+        /* Goal Layout */
+        .goal-img-preview { width: calc(100% + 60px); margin: -30px -30px 20px -30px; height: 160px; object-fit: cover; border-radius: 24px 24px 0 0; }
+        .progress-bar { background: var(--border); border-radius: 20px; height: 12px; overflow: hidden; margin: 15px 0; }
+        .progress-fill { background: var(--success); height: 100%; transition: width 1s ease; }
+        
+        label { font-size: 0.7rem; font-weight: 800; color: var(--secondary); text-transform: uppercase; letter-spacing: 1.2px; display: block; margin-top: 15px; }
+        h2 { font-weight: 300; font-size: 1.8rem; margin: 0; }
+        hr { border: 0; border-top: 1px solid var(--border); margin: 25px 0; }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div id="notification-container"></div>
+
+    <div class="container">
+        <div id="login-page">
+            <div class="card">
+                <h2>Welcome</h2>
+                <p style="opacity: 0.6;">Sign in to your sanctuary.</p>
+                <input type="text" id="login-user" placeholder="Username">
+                <input type="password" id="login-pass" placeholder="Password">
+                <button onclick="handleLogin()">Sign In</button>
+                <button class="secondary-btn" onclick="showAuthPage('signup-page')">Create Account</button>
+            </div>
+        </div>
+
+        <div id="signup-page" class="hidden">
+            <div class="card">
+                <h2>New Journey</h2>
+                <div style="display:flex; gap:10px; margin-bottom: 15px;">
+                    <button id="solo-btn" class="secondary-btn" onclick="toggleRegMode('solo')" style="margin:0">Solo</button>
+                    <button id="couple-btn" class="secondary-btn" onclick="toggleRegMode('couple')" style="margin:0">Couple</button>
+                </div>
+                
+                <div id="solo-reg-fields">
+                    <input type="text" id="reg-user-solo" placeholder="Username">
+                    <input type="email" id="reg-email-solo" placeholder="Gmail">
+                </div>
+                <div id="couple-reg-fields" class="hidden">
+                    <input type="text" id="reg-user-p1" placeholder="Partner 1 Name">
+                    <input type="email" id="reg-email-p1" placeholder="Gmail 1">
+                    <input type="text" id="reg-user-p2" placeholder="Partner 2 Name">
+                    <input type="email" id="reg-email-p2" placeholder="Gmail 2">
+                </div>
+
+                <hr>
+                <input type="text" id="reg-country" placeholder="Country">
+                <select id="reg-currency"><option value="$">USD ($)</option><option value="₱">PHP (₱)</option></select>
+                <input type="password" id="reg-pass" placeholder="Password">
+                <input type="password" id="reg-pass-confirm" placeholder="Confirm Password">
+                
+                <button onclick="handleSignUp()">Begin Journey</button>
+                <button class="secondary-btn" onclick="showAuthPage('login-page')">Back to Login</button>
+            </div>
+        </div>
+
+        <div id="main-app" class="hidden">
+            <div id="section-dashboard">
+                <h2 id="dash-title">Sanctuary</h2>
+                <div class="card">
+                    <h3>Record Expense</h3>
+                    <label>Provider</label>
+                    <select id="expense-user-select"></select>
+                    <input type="text" id="item-input" placeholder="What was it?">
+                    <input type="number" id="amount-input" placeholder="Amount">
+                    <input type="date" id="date-input">
+                    <button onclick="addExpense()">Save Record</button>
+                </div>
+            </div>
+
+            <div id="section-goals" class="hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>Intentions</h2>
+                    <button onclick="toggleGoalForm()" style="width: auto; padding: 10px 20px;">+ New</button>
+                </div>
+                <div id="goal-form" class="card hidden">
+                    <input type="text" id="goal-name-input" placeholder="Goal Name">
+                    <input type="number" id="goal-amount-input" placeholder="Target">
+                    <input type="file" id="goal-img-input" accept="image/*">
+                    <button class="success-btn" onclick="createNewGoal()">Create Goal</button>
+                </div>
+                <div id="goals-list-container"></div>
+            </div>
+
+            <div id="section-history" class="hidden">
+                <h2>Reflection</h2>
+                <div class="card">
+                    <div id="total-display" style="text-align:center; font-size:1.4rem; margin-bottom:20px;"></div>
+                    <div id="history-list"></div>
+                </div>
+            </div>
+
+            <div id="section-settings" class="hidden">
+                <h2>Sanctuary Settings</h2>
+                
+                <div class="card">
+                    <label>Atmosphere</label>
+                    <select onchange="toggleTheme(this.value)" id="theme-sel">
+                        <option value="light">Light Mist</option>
+                        <option value="dark">Midnight Forest</option>
+                    </select>
+                </div>
+
+                <div class="card">
+                    <h3>Profile Details</h3>
+                    <div id="profile-edit-fields"></div>
+                    <button onclick="updateProfileInfo()">Update Profile</button>
+                </div>
+
+                <div class="card">
+                    <h3>Security</h3>
+                    <label>Update Password</label>
+                    <input type="password" id="set-new-pass" placeholder="New Password">
+                    <input type="password" id="set-confirm-pass" placeholder="Confirm Password">
+                    <button class="secondary-btn" onclick="updatePassword()">Update Password</button>
+                </div>
+
+                <div class="card">
+                    <h3>Localization</h3>
+                    <label>Country</label>
+                    <input type="text" id="set-country">
+                    <label>Currency</label>
+                    <select id="set-currency">
+                        <option value="$">USD ($)</option>
+                        <option value="₱">PHP (₱)</option>
+                    </select>
+                    <button onclick="updateLocalization()">Update Localization</button>
+                </div>
+
+                <div class="card">
+                    <button class="secondary-btn" onclick="location.reload()">Leave Sanctuary</button>
+                    <button class="danger-btn" onclick="deleteAccountFull()" style="margin-top:10px">Dissolve Account</button>
+                </div>
+            </div>
+
+            <nav class="bottom-nav">
+                <div class="nav-item active" id="nav-dash" onclick="switchSection('dashboard')">Sanctuary</div>
+                <div class="nav-item" id="nav-goal" onclick="switchSection('goals')">Intentions</div>
+                <div class="nav-item" id="nav-hist" onclick="switchSection('history')">Reflection</div>
+                <div class="nav-item" id="nav-set" onclick="switchSection('settings')">Profile</div>
+            </nav>
+        </div>
+    </div>
+
+    <script>
+        let accounts = JSON.parse(localStorage.getItem('tracker_accounts')) || [];
+        let currentUser = null;
+        let regMode = 'solo';
+
+        function showNotify(msg, type = 'info') {
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3800);
+        }
+
+        function toggleRegMode(mode) {
+            regMode = mode;
+            document.getElementById('solo-btn').classList.toggle('secondary-btn', mode !== 'solo');
+            document.getElementById('couple-btn').classList.toggle('secondary-btn', mode !== 'couple');
+            document.getElementById('solo-reg-fields').classList.toggle('hidden', mode !== 'solo');
+            document.getElementById('couple-reg-fields').classList.toggle('hidden', mode !== 'couple');
+        }
+
+        function showAuthPage(p) {
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('signup-page').classList.add('hidden');
+            document.getElementById(p).classList.remove('hidden');
+        }
+
+        function handleSignUp() {
+            const pass = document.getElementById('reg-pass').value;
+            if(pass !== document.getElementById('reg-pass-confirm').value) return showNotify("Passwords match error", "error");
+            
+            let users = [], emails = [];
+            if(regMode === 'solo') {
+                users.push(document.getElementById('reg-user-solo').value);
+                emails.push(document.getElementById('reg-email-solo').value);
+            } else {
+                users.push(document.getElementById('reg-user-p1').value, document.getElementById('reg-user-p2').value);
+                emails.push(document.getElementById('reg-email-p1').value, document.getElementById('reg-email-p2').value);
+            }
+
+            const newAcc = { 
+                mode: regMode, users, emails, pass, 
+                country: document.getElementById('reg-country').value, 
+                currency: document.getElementById('reg-currency').value,
+                expenses: [], goals: []
+            };
+            accounts.push(newAcc);
+            localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+            showNotify("Account created.", "success");
+            showAuthPage('login-page');
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+            const acc = accounts.find(a => a.users.includes(u) && a.pass === p);
+            if(acc) {
+                currentUser = acc;
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                setupApp();
+                showNotify("Welcome.", "success");
+            } else showNotify("Invalid credentials.", "error");
+        }
+
+        function setupApp() {
+            const sel = document.getElementById('expense-user-select');
+            sel.innerHTML = "";
+            currentUser.users.forEach(n => sel.innerHTML += `<option value="${n}">${n}</option>`);
+            
+            const profileFields = document.getElementById('profile-edit-fields');
+            profileFields.innerHTML = "";
+            currentUser.users.forEach((user, i) => {
+                profileFields.innerHTML += `
+                    <label>Name ${i+1}</label>
+                    <input type="text" id="edit-user-${i}" value="${user}">
+                    <label>Gmail ${i+1}</label>
+                    <input type="email" id="edit-email-${i}" value="${currentUser.emails[i]}">
+                `;
+            });
+
+            document.getElementById('set-country').value = currentUser.country;
+            document.getElementById('set-currency').value = currentUser.currency;
+            document.getElementById('date-input').valueAsDate = new Date();
+            document.getElementById('theme-sel').value = localStorage.getItem('tracker_theme') || 'light';
+        }
+
+        function switchSection(sec) {
+            ['dashboard', 'goals', 'history', 'settings'].forEach(s => document.getElementById(`section-${s}`).classList.add('hidden'));
+            ['dash', 'goal', 'hist', 'set'].forEach(n => document.getElementById(`nav-${n}`).classList.remove('active'));
+            document.getElementById(`section-${sec}`).classList.remove('hidden');
+            document.getElementById(`nav-${sec.substring(0,4)}`).classList.add('active');
+            if(sec === 'goals') renderGoals();
+            if(sec === 'history') renderHistory();
+        }
+
+        function addExpense() {
+            const item = document.getElementById('item-input').value;
+            const amt = parseFloat(document.getElementById('amount-input').value);
+            if(!item || isNaN(amt)) return showNotify("Details missing.", "error");
+            currentUser.expenses.push({ user: document.getElementById('expense-user-select').value, item, amount: amt, date: document.getElementById('date-input').value });
+            localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+            showNotify("Saved.", "success");
+            document.getElementById('item-input').value = ""; document.getElementById('amount-input').value = "";
+        }
+
+        function renderHistory() {
+            const cont = document.getElementById('history-list'); cont.innerHTML = "";
+            let total = 0;
+            currentUser.expenses.forEach(ex => {
+                total += ex.amount;
+                cont.innerHTML += `<div style="padding:15px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between;">
+                    <span><b>${ex.item}</b> (${ex.user})</span> <span>${currentUser.currency}${ex.amount}</span>
+                </div>`;
+            });
+            document.getElementById('total-display').innerText = `Total: ${currentUser.currency}${total}`;
+        }
+
+        // SETTINGS ACTIONS
+        function updateProfileInfo() {
+            currentUser.users = currentUser.users.map((_, i) => document.getElementById(`edit-user-${i}`).value);
+            currentUser.emails = currentUser.emails.map((_, i) => document.getElementById(`edit-email-${i}`).value);
+            localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+            showNotify("Profile updated.", "success");
+            setupApp();
+        }
+
+        function updatePassword() {
+            const p1 = document.getElementById('set-new-pass').value;
+            const p2 = document.getElementById('set-confirm-pass').value;
+            if(p1 && p1 === p2) {
+                currentUser.pass = p1;
+                localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+                showNotify("Password changed.", "success");
+            } else showNotify("Check passwords.", "error");
+        }
+
+        function updateLocalization() {
+            currentUser.country = document.getElementById('set-country').value;
+            currentUser.currency = document.getElementById('set-currency').value;
+            localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+            showNotify("Localization updated.", "success");
+        }
+
+        function toggleGoalForm() { document.getElementById('goal-form').classList.toggle('hidden'); }
+        function createNewGoal() {
+            const name = document.getElementById('goal-name-input').value;
+            const target = parseFloat(document.getElementById('goal-amount-input').value);
+            const save = (img) => {
+                currentUser.goals.push({ id: Date.now(), name, target, current: 0, img });
+                localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+                showNotify("Intention set.", "success"); renderGoals(); toggleGoalForm();
+            };
+            const file = document.getElementById('goal-img-input').files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => save(e.target.result);
+                reader.readAsDataURL(file);
+            } else save('https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=500&q=60');
+        }
+
+        function renderGoals() {
+            const cont = document.getElementById('goals-list-container'); cont.innerHTML = "";
+            currentUser.goals.forEach(g => {
+                const p = Math.floor((g.current / g.target) * 100);
+                cont.innerHTML += `<div class="card">
+                    <img src="${g.img}" class="goal-img-preview">
+                    <h3>${g.name}</h3>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(p,100)}%"></div></div>
+                    <p>${p}% Saved (${currentUser.currency}${g.current} / ${g.target})</p>
+                    <input type="number" id="ipon-${g.id}" placeholder="Add Progress">
+                    <button onclick="addIpon(${g.id})">Save Progress</button>
+                </div>`;
+            });
+        }
+
+        function addIpon(id) {
+            const val = parseFloat(document.getElementById(`ipon-${id}`).value);
+            const idx = currentUser.goals.findIndex(g => g.id === id);
+            currentUser.goals[idx].current += (val || 0);
+            localStorage.setItem('tracker_accounts', JSON.stringify(accounts));
+            renderGoals(); showNotify("Progress updated.", "success");
+        }
+
+        function toggleTheme(t) { document.body.setAttribute('data-theme', t); localStorage.setItem('tracker_theme', t); }
+        function deleteAccountFull() { if(confirm("Dissolve sanctuary?")) { accounts = accounts.filter(a => a !== currentUser); localStorage.setItem('tracker_accounts', JSON.stringify(accounts)); location.reload(); } }
+
+        document.body.setAttribute('data-theme', localStorage.getItem('tracker_theme') || 'light');
+    </script>
+</body>
+</html>
